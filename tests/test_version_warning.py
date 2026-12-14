@@ -7,6 +7,7 @@ from pyright._utils import _should_warn_version
 
 @pytest.fixture(autouse=True)
 def mock_setup(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv('PYRIGHT_PYTHON_FORCE_VERSION', raising=False)
     monkeypatch.delenv('PYRIGHT_PYTHON_IGNORE_WARNINGS', raising=False)
     monkeypatch.delenv('PYRIGHT_PYTHON_PYLANCE_VERSION', raising=False)
 
@@ -57,6 +58,29 @@ def test_force_version_env_var(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr('pyright._utils.get_latest_version', lambda: '1.0.1')
     monkeypatch.setattr('pyright._utils.__version__', '1.0.0')
     monkeypatch.setenv('PYRIGHT_PYTHON_FORCE_VERSION', '0.9.9')
+    assert _should_warn_version(args=(), quiet=None)
+
+
+@pytest.mark.parametrize('latest_version', ['1.1.405', None])
+def test_force_version_no_warning(monkeypatch: pytest.MonkeyPatch, latest_version: str | None) -> None:
+    monkeypatch.setattr('pyright._utils.get_latest_version', lambda: latest_version)
+    monkeypatch.setattr('pyright._utils.__version__', '1.1.404')
+    monkeypatch.setattr('pyright._utils.__pyright_version__', '1.1.404')
+    monkeypatch.setenv('PYRIGHT_PYTHON_FORCE_VERSION', '1.1.405')
+    assert not _should_warn_version(args=(), quiet=None)
+
+
+@pytest.mark.parametrize('force_bundled_version', [False, True])
+def test_post_release_warning(monkeypatch: pytest.MonkeyPatch, force_bundled_version: bool) -> None:
+    monkeypatch.setattr('pyright._utils.__version__', '1.1.404.post1')
+    monkeypatch.setattr('pyright._utils.__pyright_version__', '1.1.404')
+    if force_bundled_version:
+        monkeypatch.setenv('PYRIGHT_PYTHON_FORCE_VERSION', '1.1.404')
+
+    monkeypatch.setattr('pyright._utils.get_latest_version', lambda: '1.1.404.post1')
+    assert not _should_warn_version(args=(), quiet=None)
+
+    monkeypatch.setattr('pyright._utils.get_latest_version', lambda: '1.1.404.post2')
     assert _should_warn_version(args=(), quiet=None)
 
 
