@@ -130,15 +130,12 @@ def _should_warn_version(
     if os.environ.get('PYRIGHT_PYTHON_PYLANCE_VERSION'):
         return False
 
+    latest = get_latest_version()
+    if latest is None:
+        return False
+
     force_version = os.environ.get('PYRIGHT_PYTHON_FORCE_VERSION')
     if force_version and force_version != __pyright_version__:
-        return True
+        return latest != force_version
 
-    # NOTE: there is an edge case here where a new pyright version has been released
-    # but we haven't made a new pyright-python release yet and the user has set
-    # PYRIGHT_PYTHON_FORCE_VERSION to the new pyright version.
-    # This should rarely happen as we make new releases very frequently after
-    # pyright does. Also in order to correctly compare versions we would need an additional
-    # dependency. As such this is an acceptable bug.
-    latest = get_latest_version()
-    return latest is not None and latest != __version__
+    return latest != __version__
